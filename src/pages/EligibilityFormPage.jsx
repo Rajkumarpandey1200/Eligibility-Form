@@ -24,7 +24,7 @@ const EligibilityFormPage = () => {
     dependents: "",
     postalCode: "",
 
-    // step2 
+    // step2
 
     yearlyIncome: "",
     earnAdditionalIncome: "no",
@@ -34,7 +34,7 @@ const EligibilityFormPage = () => {
     receiveNonTaxableIncome: "no",
     nonTaxableIncomeAmount: "",
     inTaxBracket: "no",
-    yearlyExpenditure: "",
+    monthlyExpenditure: "",
     hasCarLease: "no",
     carLeaseAmount: "",
     hasBikeLease: "no",
@@ -43,14 +43,14 @@ const EligibilityFormPage = () => {
 
   const handleChange = (field, value) => {
     let updated = { ...form, [field]: value };
-    
- if (value !== "" && errors[field]) {
-    setErrors(prevErrors => {
-      const newErrors = { ...prevErrors };
-      delete newErrors[field];
-      return newErrors;
-    });
-  }
+
+    if (value !== "" && errors[field]) {
+      setErrors((prevErrors) => {
+        const newErrors = { ...prevErrors };
+        delete newErrors[field];
+        return newErrors;
+      });
+    }
 
     if (field === "loanPurpose") {
       updated = {
@@ -84,166 +84,194 @@ const EligibilityFormPage = () => {
 
     setForm(updated);
   };
-const [errors, setErrors] = useState({});
-const handleNext = () => {
-  let newErrors = {}; // Declare once at start
+  const [errors, setErrors] = useState({});
+  const handleNext = () => {
+    let newErrors = {}; // Declare once at start
 
-  if (step === 0) {
-    const { loanPurpose, propertyUse, foundProperty, whenToBuy, propertyWorth, borrowAmount } = form;
+    if (step === 0) {
+      const {
+        loanPurpose,
+        propertyUse,
+        foundProperty,
+        whenToBuy,
+        propertyWorth,
+        borrowAmount,
+      } = form;
 
-    if (!loanPurpose) {
-      newErrors.loanPurpose = "Please select what the loan is for.";
-    } if (!propertyUse) {
-    newErrors.propertyUse = "Please select how you will use the property.";
-  }
-
-    const isRefinancing = loanPurpose === "i'm refinancing";
-    const isBuying = loanPurpose === "i'm buying";
-    const isBuilding = loanPurpose === "i'm building";
-
-    if (
-      (isRefinancing && propertyUse) ||
-      ((isBuying || isBuilding) && propertyUse && (foundProperty || whenToBuy))
-    ) {
-      if (!propertyWorth) {
-        newErrors.propertyWorth = "Please enter property worth.";
+      if (!loanPurpose) {
+        newErrors.loanPurpose = "Please select what the loan is for.";
       }
-      if (!borrowAmount) {
-        newErrors.borrowAmount = "Please enter borrow amount.";
+      if (!propertyUse) {
+        newErrors.propertyUse = "Please select how you will use the property.";
       }
 
-      const worth = parseFloat(propertyWorth);
-      const borrow = parseFloat(borrowAmount);
+      const isRefinancing = loanPurpose === "i'm refinancing";
+      const isBuying = loanPurpose === "i'm buying";
+      const isBuilding = loanPurpose === "i'm building";
 
-      // Minimum borrow validation
-      if (borrowAmount && borrow < 1000000) {
-        newErrors.borrowAmount = "Minimum borrow amount is ₹10,00,000.";
-      } else if (propertyWorth && borrowAmount) {
-        if (isRefinancing && borrow > worth) {
-          newErrors.borrowAmount = "Borrow amount cannot be greater than property worth.";
-        } else if ((isBuying || isBuilding) && borrow >= worth) {
-          newErrors.borrowAmount = "Borrow amount must be less than property worth.";
+      if (
+        (isRefinancing && propertyUse) ||
+        ((isBuying || isBuilding) &&
+          propertyUse &&
+          (foundProperty || whenToBuy))
+      ) {
+        if (!propertyWorth) {
+          newErrors.propertyWorth = "Please enter property worth.";
+        }
+        if (!borrowAmount) {
+          newErrors.borrowAmount = "Please enter borrow amount.";
+        }
+
+        const worth = parseFloat(propertyWorth);
+        const borrow = parseFloat(borrowAmount);
+
+        // Minimum borrow validation
+        if (borrowAmount && borrow < 1000000) {
+          newErrors.borrowAmount = "Minimum borrow amount is ₹10,00,000.";
+        } else if (propertyWorth && borrowAmount) {
+          if (isRefinancing && borrow > worth) {
+            newErrors.borrowAmount =
+              "Borrow amount cannot be greater than property worth.";
+          } else if ((isBuying || isBuilding) && borrow >= worth) {
+            newErrors.borrowAmount =
+              "Borrow amount must be less than property worth.";
+          }
         }
       }
     }
-  }
 
-  if (step === 2) {
-    // Validation for step 2
-    const requiredFields = [
-      "yearlyIncome",
-      "yearlyExpenditure",
-      "earnAdditionalIncome",
-      "receiveRentalIncome",
-      "receiveNonTaxableIncome",
-      "inTaxBracket",
-      "hasCarLease",
-      "hasBikeLease"
-    ];
+    if (step === 2) {
+      // Validation for step 2
+      const requiredFields = [
+        "yearlyIncome",
+        "earnAdditionalIncome",
+        "receiveRentalIncome",
+        "receiveNonTaxableIncome",
+        "inTaxBracket",
+      ];
 
-    // Check all required fields
-    requiredFields.forEach((field) => {
+      // Check all required fields
+      requiredFields.forEach((field) => {
+        if (
+          form[field] === "" ||
+          form[field] === null ||
+          form[field] === undefined
+        ) {
+          newErrors[field] = "This field is required.";
+        }
+      });
+
+      // Additional validation for amount fields if "yes" is selected
       if (
-        form[field] === "" ||
-        form[field] === null ||
-        form[field] === undefined
+        form.earnAdditionalIncome === "yes" &&
+        (!form.additionalIncomeAmount ||
+          Number(form.additionalIncomeAmount) <= 0)
       ) {
-        newErrors[field] = "This field is required.";
+        newErrors.additionalIncomeAmount = "Enter yearly amount.";
       }
-    });
-
-    // Additional validation for amount fields if "yes" is selected
-    if (form.earnAdditionalIncome === "yes" && (!form.additionalIncomeAmount || Number(form.additionalIncomeAmount) <= 0)) {
-      newErrors.additionalIncomeAmount = "Enter yearly amount.";
+      if (
+        form.receiveRentalIncome === "yes" &&
+        (!form.rentalIncomeAmount || Number(form.rentalIncomeAmount) <= 0)
+      ) {
+        newErrors.rentalIncomeAmount = "Enter yearly amount.";
+      }
+      if (
+        form.receiveNonTaxableIncome === "yes" &&
+        (!form.nonTaxableIncomeAmount ||
+          Number(form.nonTaxableIncomeAmount) <= 0)
+      ) {
+        newErrors.nonTaxableIncomeAmount = "Enter yearly amount.";
+      }
     }
-    if (form.receiveRentalIncome === "yes" && (!form.rentalIncomeAmount || Number(form.rentalIncomeAmount) <= 0)) {
-      newErrors.rentalIncomeAmount = "Enter yearly amount.";
+
+    if (step === 1) {
+      const { postalCode } = form;
+      const trimmedCode = postalCode.trim();
+
+      if (trimmedCode === "") {
+        newErrors.postalCode = "Postal code is required.";
+      } else if (!/^[1-9][0-9]{5}$/.test(trimmedCode)) {
+        newErrors.postalCode =
+          "Enter a valid 6-digit Indian PIN code (should not start with 0).";
+      }
     }
-    if (form.receiveNonTaxableIncome === "yes" && (!form.nonTaxableIncomeAmount || Number(form.nonTaxableIncomeAmount) <= 0)) {
-      newErrors.nonTaxableIncomeAmount = "Enter yearly amount.";
+
+    // Set errors after validation
+    setErrors(newErrors);
+
+    // Prevent moving forward if there are errors
+    if (Object.keys(newErrors).length > 0) {
+      return;
     }
-    if (form.hasCarLease === "yes" && (!form.carLeaseAmount || Number(form.carLeaseAmount) <= 0)) {
-      newErrors.carLeaseAmount = "Enter yearly amount.";
-    }
-    if (form.hasBikeLease === "yes" && (!form.bikeLeaseAmount || Number(form.bikeLeaseAmount) <= 0)) {
-      newErrors.bikeLeaseAmount = "Enter yearly amount.";
-    }
-  }
 
-  if (step === 1) {
-    const { postalCode } = form;
-    const trimmedCode = postalCode.trim();
+    // If no errors, proceed to next step
+    setStep((prev) => prev + 1);
+  };
 
-    if (trimmedCode === "") {
-      newErrors.postalCode = "Postal code is required.";
-    } else if (!/^[1-9][0-9]{5}$/.test(trimmedCode)) {
-      newErrors.postalCode = "Enter a valid 6-digit Indian PIN code (should not start with 0).";
-    }
-  }
+  const handleBack = () => setStep((prev) => prev - 1);
 
-  // Set errors after validation
-  setErrors(newErrors);
-
-  // Prevent moving forward if there are errors
-  if (Object.keys(newErrors).length > 0) {
-    return;
-  }
-
-  // If no errors, proceed to next step
-  setStep((prev) => prev + 1);
-};
-
-const handleBack = () => setStep((prev) => prev - 1);
-
-const renderYesNoField = (label, yesNoField, amountField, amountPlaceholder) => (
-  <div className="mb-4">
-    <p className="font-medium">{label}</p>
-    <div className="flex gap-4 mb-2">
-      <button
-        type="button"
-        onClick={() => setForm({ ...form, [yesNoField]: "yes" })}
-        className={`px-4 py-0.5 m-2 rounded-4xl border ${
-          form[yesNoField] === "yes" ? "bg-blue-400 border-blue-500 text-white" : "border-gray-400"
-        }`}
-      >
-        Yes
-      </button>
-      <button
-        type="button"
-        onClick={() => setForm({ ...form, [yesNoField]: "no", [amountField]: "" })}
-        className={`px-4 py-0.5 m-2 rounded-4xl border ${
-          form[yesNoField] === "no" ? "bg-blue-400 border-blue-500" : "border-gray-400"
-        }`}
-      >
-        No
-      </button>
+  const renderYesNoField = (
+    label,
+    yesNoField,
+    amountField,
+    amountPlaceholder
+  ) => (
+    <div className="mb-4">
+      <p className="font-medium">{label} <span className="text-red-600">*</span></p>
+      <div className="flex gap-4 mb-2">
+        <button
+          type="button"
+          onClick={() => setForm({ ...form, [yesNoField]: "yes" })}
+          className={`px-4 py-0.5 m-2 rounded-4xl border ${
+            form[yesNoField] === "yes"
+              ? "bg-blue-400 border-blue-500 text-white"
+              : "border-gray-400"
+          }`}
+        >
+          Yes
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            setForm({ ...form, [yesNoField]: "no", [amountField]: "" })
+          }
+          className={`px-4 py-0.5 m-2 rounded-4xl border ${
+            form[yesNoField] === "no"
+              ? "bg-blue-400 border-blue-500"
+              : "border-gray-400"
+          }`}
+        >
+          No
+        </button>
+      </div>
+      {errors[yesNoField] && (
+        <div className="text-red-600 text-sm">{errors[yesNoField]}</div>
+      )}
+      {form[yesNoField] === "yes" && (
+        <>
+          <input
+            type="number"
+            name={amountField}
+            placeholder={amountPlaceholder}
+            value={form[amountField]}
+            onChange={(e) =>
+              setForm({ ...form, [amountField]: e.target.value })
+            }
+            className="w-[30%] px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition"
+          />
+          {errors[amountField] && (
+            <div className="text-red-600 text-sm">{errors[amountField]}</div>
+          )}
+        </>
+      )}
     </div>
-    {errors[yesNoField] && (
-      <div className="text-red-600 text-sm">{errors[yesNoField]}</div>
-    )}
-    {form[yesNoField] === "yes" && (
-      <>
-        <input
-          type="number"
-          name={amountField}
-          placeholder={amountPlaceholder}
-          value={form[amountField]}
-          onChange={e => setForm({ ...form, [amountField]: e.target.value })}
-          className="w-[30%] px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition"
-        />
-        {errors[amountField] && (
-          <div className="text-red-600 text-sm">{errors[amountField]}</div>
-        )}
-      </>
-    )}
-  </div>
-);
+  );
 
   return (
     <div className="flex min-h-screen bg-[#517cd1] md:p-8 p-2">
       {/* Sidebar Stepper */}
       {/* Sidebar Stepper - Hidden on mobile */}
-      <div className="hidden md:flex w-1/6 flex-col items-start pr-8 relative">
+      <div className="hidden md:flex w-1/6 h-1/6 flex-col mt-[5%]   bg-[#4f74bf3b] mr-1  items-start p-5 rounded-4xl relative">
         {loanSteps.map((label, idx) => (
           <div key={idx} className="relative flex items-start mb-10">
             {/* Dot */}
@@ -298,7 +326,7 @@ const renderYesNoField = (label, yesNoField, amountField, amountPlaceholder) => 
               no credit check.
             </p>
 
-            <p className="font-semibold mb-2">What is the loan for?</p>
+            <p className="font-semibold mb-2">What is the loan for? <span className="text-red-600">*</span></p>
             <div className="flex gap-4 mb-6 flex-wrap">
               {["i'm refinancing", "i'm buying", "i'm building"].map((type) => (
                 <button
@@ -318,7 +346,7 @@ const renderYesNoField = (label, yesNoField, amountField, amountPlaceholder) => 
             {form.loanPurpose && (
               <>
                 <p className="font-semibold mb-2">
-                  How will you use the property?
+                  How will you use the property? <span className="text-red-600">*</span>
                 </p>
                 <div className="flex gap-4 mb-6">
                   {["to live in", "an investment"].map((use) => (
@@ -336,51 +364,62 @@ const renderYesNoField = (label, yesNoField, amountField, amountPlaceholder) => 
                   ))}
                 </div>
                 {errors.propertyUse && (
-  <div className="text-red-600 text-sm mb-2">{errors.propertyUse}</div>
-)}
+                  <div className="text-red-600 text-sm mb-2">
+                    {errors.propertyUse}
+                  </div>
+                )}
               </>
             )}
 
-         {/* After loan purpose buttons */}
-{errors.loanPurpose && (
-  <div className="text-red-600 text-sm mb-2">{errors.loanPurpose}</div>
-)}
+            {/* After loan purpose buttons */}
+            {errors.loanPurpose && (
+              <div className="text-red-600 text-sm mb-2">
+                {errors.loanPurpose}
+              </div>
+            )}
 
-{/* After property worth input */}
-{form.loanPurpose === "i'm refinancing" && form.propertyUse && (
-  <div className="grid grid-cols-1 gap-6">
-    <div>
-      <p className="mb-1">What is the property worth?</p>
-      <input
-        type="number"
-        placeholder="eg..12356"
-        value={form.propertyWorth}
-        onChange={(e) =>
-          handleChange("propertyWorth", e.target.value)
-        }
-        className="w-[40%] border-gray-400 shadow-sm border-1 p-1 ml-2 rounded-lg"
-      />
-      {errors.propertyWorth && (
-        <div className="text-red-600 text-sm">{errors.propertyWorth}</div>
-      )}
-      <p className="text-[12px] ml-5 text-green-700">An estimate is fine, we can change this later</p>
-    </div>
-    <div>
-      <p className="mb-1">How much are you looking to borrow?</p>
-      <input
-        type="number"
-        value={form.borrowAmount}
-        onChange={(e) =>
-          handleChange("borrowAmount", e.target.value)
-        }
-        className="w-[40%] border-gray-400 shadow-sm border-1 p-1 ml-2 rounded-lg"
-      />
-      {errors.borrowAmount && (
-        <div className="text-red-600 text-sm">{errors.borrowAmount}</div>
-      )}
-    </div>
-  </div>
-)}
+            {/* After property worth input */}
+            {form.loanPurpose === "i'm refinancing" && form.propertyUse && (
+              <div className="grid grid-cols-1 gap-6">
+                <div>
+                  <p className="mb-1">What is the property worth? <span className="text-red-600">*</span></p>
+                  <input
+                    type="number"
+                    placeholder="eg..12356"
+                    value={form.propertyWorth}
+                    onChange={(e) =>
+                      handleChange("propertyWorth", e.target.value)
+                    }
+                    className="w-[30%] border-gray-400 shadow-sm border-1 p-1 ml-2 rounded-lg"
+                  />
+                  {errors.propertyWorth && (
+                    <div className="text-red-600 text-sm">
+                      {errors.propertyWorth}
+                    </div>
+                  )}
+                  <p className="text-[12px] ml-5 text-green-700">
+                    An estimate is fine, we can change this later
+                  </p>
+                </div>
+                <div>
+                  <p className="mb-1">How much are you looking to borrow? <span className="text-red-600">*</span></p>
+                  <input
+                    type="number"
+                    placeholder="eg..12356"
+                    value={form.borrowAmount}
+                    onChange={(e) =>
+                      handleChange("borrowAmount", e.target.value)
+                    }
+                    className="w-[30%] border-gray-400 shadow-sm border-1 p-1 ml-2 rounded-lg"
+                  />
+                  {errors.borrowAmount && (
+                    <div className="text-red-600 text-sm">
+                      {errors.borrowAmount}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
             {form.loanPurpose === "i'm buying" && form.propertyUse && (
               <>
                 <p className="font-semibold mt-6 mb-2">
@@ -403,42 +442,46 @@ const renderYesNoField = (label, yesNoField, amountField, amountPlaceholder) => 
                 </div>
 
                 {form.foundProperty === "yes" && (
-  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-    <div>
-      <p className="mb-1">
-        What are you looking to pay for the property?
-      </p>
-      <input
-        type="number"
-        value={form.propertyWorth}
-        onChange={(e) =>
-          handleChange("propertyWorth", e.target.value)
-        }
-        className="w-[40%] border-gray-400 shadow-sm border-1 p-1 ml-2 rounded-lg"
-      />
-      {errors.propertyWorth && (
-        <div className="text-red-600 text-sm">{errors.propertyWorth}</div>
-      )}
-    </div>
-    <div>
-      <p className="mb-1">
-        How much are you looking to borrow?
-      </p>
-      <input
-        type="number"
-        placeholder="eg..12356"
-        value={form.borrowAmount}
-        onChange={(e) =>
-          handleChange("borrowAmount", e.target.value)
-        }
-        className="w-[40%] border-gray-400 shadow-sm border-1 p-1 ml-2 rounded-lg"
-      />
-      {errors.borrowAmount && (
-        <div className="text-red-600 text-sm">{errors.borrowAmount}</div>
-      )}
-    </div>
-  </div>
-)}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <p className="mb-1">
+                        What are you looking to pay for the property?
+                      </p>
+                      <input
+                        type="number"
+                        value={form.propertyWorth}
+                        onChange={(e) =>
+                          handleChange("propertyWorth", e.target.value)
+                        }
+                        className="w-[40%] border-gray-400 shadow-sm border-1 p-1 ml-2 rounded-lg"
+                      />
+                      {errors.propertyWorth && (
+                        <div className="text-red-600 text-sm">
+                          {errors.propertyWorth}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <p className="mb-1">
+                        How much are you looking to borrow?
+                      </p>
+                      <input
+                        type="number"
+                        placeholder="eg..12356"
+                        value={form.borrowAmount}
+                        onChange={(e) =>
+                          handleChange("borrowAmount", e.target.value)
+                        }
+                        className="w-[40%] border-gray-400 shadow-sm border-1 p-1 ml-2 rounded-lg"
+                      />
+                      {errors.borrowAmount && (
+                        <div className="text-red-600 text-sm">
+                          {errors.borrowAmount}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
                 {form.propertyUse === "an investment" &&
                   form.foundProperty === "no" && (
                     <>
@@ -465,61 +508,71 @@ const renderYesNoField = (label, yesNoField, amountField, amountPlaceholder) => 
               </>
             )}
 
-{form.loanPurpose === "i'm building" && form.propertyUse && (
-  <>
-    <p className="font-semibold mt-6 mb-2">
-      Have you found a site/package yet?
-    </p>
-    <div className="flex gap-4 mb-6">
-      {["yes", "no"].map((ans) => (
-        <button
-          key={ans}
-          onClick={() => handleChange("foundProperty", ans)}
-          className={`px-6 py-1 hover:bg-sky-400 bg-blue-300 rounded-xl border ${
-            form.foundProperty === ans
-              ? "border-green-600 text-white font-semibold"
-              : "border-gray-300"
-          }`}
-        >
-          {ans.toUpperCase()}
-        </button>
-      ))}
-    </div>
+            {form.loanPurpose === "i'm building" && form.propertyUse && (
+              <>
+                <p className="font-semibold mt-6 mb-2">
+                  Have you found a site/package yet?
+                </p>
+                <div className="flex gap-4 mb-6">
+                  {["yes", "no"].map((ans) => (
+                    <button
+                      key={ans}
+                      onClick={() => handleChange("foundProperty", ans)}
+                      className={`px-6 py-1 hover:bg-sky-400 bg-blue-300 rounded-xl border ${
+                        form.foundProperty === ans
+                          ? "border-green-600 text-white font-semibold"
+                          : "border-gray-300"
+                      }`}
+                    >
+                      {ans.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
 
-    {form.foundProperty === "yes" && (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div>
-          <p className="mb-1">
-            What are you looking to pay for the land and build?
-          </p>
-          <input
-            type="number"
-            placeholder="eg..12356"
-            value={form.propertyWorth}
-            onChange={(e) => handleChange("propertyWorth", e.target.value)}
-            className="w-[40%] border-gray-400 shadow-sm border-1 p-1 ml-2 rounded-lg"
-          />
-          {errors.propertyWorth && (
-            <div className="text-red-600 text-sm">{errors.propertyWorth}</div>
-          )}
-        </div>
-        <div>
-          <p className="mb-1">How much are you looking to borrow?</p>
-          <input
-            type="number"
-            placeholder="eg..12356"
-            value={form.borrowAmount}
-            onChange={(e) => handleChange("borrowAmount", e.target.value)}
-            className="w-[40%] border-gray-400 shadow-sm border-1 p-1 ml-2 rounded-lg"
-          />
-          {errors.borrowAmount && (
-            <div className="text-red-600 text-sm">{errors.borrowAmount}</div>
-          )}
-        </div>
-      </div>
-    )}
-  </>
-)}
+                {form.foundProperty === "yes" && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <p className="mb-1">
+                        What are you looking to pay for the land and build?
+                      </p>
+                      <input
+                        type="number"
+                        placeholder="eg..12356"
+                        value={form.propertyWorth}
+                        onChange={(e) =>
+                          handleChange("propertyWorth", e.target.value)
+                        }
+                        className="w-[40%] border-gray-400 shadow-sm border-1 p-1 ml-2 rounded-lg"
+                      />
+                      {errors.propertyWorth && (
+                        <div className="text-red-600 text-sm">
+                          {errors.propertyWorth}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <p className="mb-1">
+                        How much are you looking to borrow?
+                      </p>
+                      <input
+                        type="number"
+                        placeholder="eg..12356"
+                        value={form.borrowAmount}
+                        onChange={(e) =>
+                          handleChange("borrowAmount", e.target.value)
+                        }
+                        className="w-[40%] border-gray-400 shadow-sm border-1 p-1 ml-2 rounded-lg"
+                      />
+                      {errors.borrowAmount && (
+                        <div className="text-red-600 text-sm">
+                          {errors.borrowAmount}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
 
             {/* Expecting price and loan for future purchases */}
             {form.foundProperty === "no" && form.whenToBuy && (
@@ -567,7 +620,7 @@ const renderYesNoField = (label, yesNoField, amountField, amountPlaceholder) => 
         )}
 
         {step === 1 && (
-          <>
+          <div className="ml-10 space-y-10 border-gray-100 border-2 p-6 rounded-lg shadow-md">
             <h1 className="text-2xl font-bold mb-2">
               Let us know about{" "}
               <span className="text-green-600 font-serif text-3xl">
@@ -578,16 +631,16 @@ const renderYesNoField = (label, yesNoField, amountField, amountPlaceholder) => 
               We prioritize your data security and privacy.
             </p>
 
-            <p className="font-semibold mb-2">Who's applying for this loan ?</p>
+            <p className="font-semibold mb-2">Who's applying for this loan ? <span className="text-red-600">*</span></p>
             <div className="flex gap-4 mb-6">
               {["justMe", "mePlusOne"].map((type) => (
                 <button
                   key={type}
                   onClick={() => handleChange("applicantType", type)}
-                  className={`px-6 py-2 rounded-xl border bg-blue-400 text-sm ${
+                  className={`px-6 py-2 rounded-xl border  text-sm ${
                     form.applicantType === type
-                      ? "  bg-blue-400 font-serif text-white border-green-700"
-                      : "bg-blue-100 text-gray-100 border-gray-300"
+                      ? "bg-blue-400 text-white border-blue-500"
+          : "bg-blue-100 text-gray-700 border-gray-300 hover:bg-blue-200"
                   }`}
                 >
                   {type === "justMe" ? "Just Me" : "Me, plus one"}
@@ -596,26 +649,26 @@ const renderYesNoField = (label, yesNoField, amountField, amountPlaceholder) => 
             </div>
             {form.applicantType === "justMe" && (
               <>
-                <p className=""> Your Relationship Status </p>
-                <div className="flex gap-4 mb-6">
-                  {["single", "in a relationship"].map((status) => (
-                    <button
-                      key={status}
-                      onClick={() =>
-                        setForm({ ...form, relationshipStatus, status })
-                      }
-                      className={`px-6 py-1 rounded-xl border bg-blue-300 ${
-                        form.relationshipStatus === status
-                          ? "hover:bg-sky-400 bg-blue-400 text-white border-green-50"
-                          : "bg-blue-400 text-gray-100 border-gray-300"
-                      }`}
-                    >
-                      {" "}
-                      {status}
-                    </button>
-                  ))}
-                </div>
-              </>
+              <p className="mb-2 font-semibold text-blue-900">Your Relationship Status</p>
+<div className="flex gap-4 mb-6">
+  {["single", "in a relationship"].map((status) => (
+    <button
+      key={status}
+      type="button"
+      onClick={() =>
+        setForm({ ...form, relationshipStatus: status })
+      }
+      className={`px-6 py-2 rounded-xl border transition-all duration-200 ${
+        form.relationshipStatus === status
+          ? "bg-blue-400 text-white border-blue-500"
+          : "bg-blue-100 text-gray-700 border-gray-300 hover:bg-blue-200"
+      }`}
+    >
+      {status.charAt(0).toUpperCase() + status.slice(1)}
+    </button>
+  ))}
+</div>
+</>
             )}
             {form.applicantType === "mePlusOne" && (
               <>
@@ -637,8 +690,8 @@ const renderYesNoField = (label, yesNoField, amountField, amountPlaceholder) => 
                       }
                       className={`px-6 py-2 rounded-xl border text-sm ${
                         form.relationshipStatus === status
-                          ? " hover:bg-sky-400 bg-blue-400 text-white border-green-700"
-                          : "bg-blue-400 text-gray-100 border-gray-300"
+                           ? "bg-blue-400 text-white border-blue-500"
+          : "bg-blue-100 text-gray-700 border-gray-300 hover:bg-blue-200"
                       }`}
                     >
                       {status}
@@ -679,7 +732,7 @@ const renderYesNoField = (label, yesNoField, amountField, amountPlaceholder) => 
             )}
             {/* dependent  */}
 
-            <h1 className="text-xl font-semibold mb-2"> Dependents </h1>
+            <h1 className="text-xl font-semibold mb-2"> Dependents <span className="text-red-600">*</span> </h1>
             <p className="text-gray-700 mb-2">
               {" "}
               A dependent is a child under the age of 18 and living in your
@@ -704,23 +757,22 @@ const renderYesNoField = (label, yesNoField, amountField, amountPlaceholder) => 
                 ▼
               </div>
             </div>
-        <div>
-  <p className="mb-1">Postal Code (PIN)</p>
-  <input
-    type="text"
-    value={form.postalCode}
-    onChange={(e) =>
-      handleChange("postalCode", e.target.value.replace(/\D/g, ""))
-    }
-    className="w-[40%] border-gray-400 shadow-sm border-1 p-1 ml-2 rounded-lg"
-    placeholder="e.g. 110001"
-    maxLength={6}
-  />
-  {errors.postalCode && (
-    <div className="text-red-600 text-sm">{errors.postalCode}</div>
-  )}
-</div>
-
+            <div>
+              <p className="mb-1 ml-3">Postal Code (PIN) <span className="text-red-600">*</span></p>
+              <input
+                type="text"
+                value={form.postalCode}
+                onChange={(e) =>
+                  handleChange("postalCode", e.target.value.replace(/\D/g, ""))
+                }
+                className="w-[20%] border-gray-400 shadow-sm border-1 p-1 ml-2 rounded-lg"
+                placeholder="e.g. 110001"
+                maxLength={6}
+              />
+              {errors.postalCode && (
+                <div className="text-red-600 text-sm">{errors.postalCode}</div>
+              )}
+            </div>
 
             <div className="text-right ">
               <button
@@ -730,125 +782,106 @@ const renderYesNoField = (label, yesNoField, amountField, amountPlaceholder) => 
                 Next →
               </button>
             </div>
-          </>
+          </div>
         )}
 
-{step === 2 && (
-  <div className="ml-10">
-    <h2 className="text-3xl font-bold mb-6">
-      Income & Expenses
-    </h2>
-  <p>Your income helps us understand your repayment potential and determine suitable loan options for you.</p>
-    {/* Monthly Income */}
-    <div className="mb-6">
-      <label className="block text-lg font-semibold mb-2 text-gray-700" htmlFor="yearlyIncome">
-        Yearly Income
-      </label>
-      <input
-        type="number"
-        id="yearlyIncome"
-        name="yearlyIncome"
-        placeholder="Enter your Yearly income"
-        value={form.yearlyIncome}
-        onChange={(e) => setForm({ ...form, yearlyIncome: e.target.value })}
-        required
-        className="w-[30%] p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition"
-      />
-      {errors.yearlyIncome && (
-  <div className="text-red-600 text-sm">{errors.yearlyIncome}</div>
-)}
-    </div>
+        {step === 2 && (
+          <div className="ml-10 border-gray-100 border-2 p-6 rounded-lg shadow-md">
+            <h2 className="text-3xl font-bold mb-6 text-green-600">
+              
+              <span className="text-4xl">ℐ</span><i>ncome</i>
+            </h2>
+            <p>
+              Your income helps us understand your repayment potential and
+              determine suitable loan options for you.
+            </p>
+            {/* Monthly Income */}
+            <div className="mb-6">
+              <label
+                className="block text-lg font-semibold mb-2 mt-5 text-gray-700"
+                htmlFor="yearlyIncome"
+              >
+                Yearly Income   <span className="text-red-600">*</span>
+              </label>
+              <input
+                type="number"
+                id="yearlyIncome"
+                name="yearlyIncome"
+                placeholder="Enter your Yearly income"
+                value={form.yearlyIncome}
+                onChange={(e) =>
+                  setForm({ ...form, yearlyIncome: e.target.value })
+                }
+                required
+                className="w-[30%] p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition"
+              />
+              {errors.yearlyIncome && (
+                <div className="text-red-600 text-sm">
+                  {errors.yearlyIncome}
+                </div>
+              )}
+            </div>
 
-    {/* Income-related questions */}
-    {renderYesNoField(
-      "Do you earn any additional income?",
-      "earnAdditionalIncome",
-      "additionalIncomeAmount",
-      "Enter yearly amount"
-    )}
+            {/* Income-related questions */}
+            {renderYesNoField(
+              "Do you earn any additional income?",
+              "earnAdditionalIncome",
+              "additionalIncomeAmount",
+              "Enter yearly amount"
+            )}
 
-    {renderYesNoField(
-      "Do you receive any rental income?",
-      "receiveRentalIncome",
-      "rentalIncomeAmount",
-      "Enter yearly amount"
-    )}
+            {renderYesNoField(
+              "Do you receive any rental income?",
+              "receiveRentalIncome",
+              "rentalIncomeAmount",
+              "Enter yearly amount"
+            )}
 
-    {renderYesNoField(
-      "Do you receive any non-taxable income?",
-      "receiveNonTaxableIncome",
-      "nonTaxableIncomeAmount",
-      "Enter yearly amount"
-    )}
+            {renderYesNoField(
+              "Do you receive any non-taxable income?",
+              "receiveNonTaxableIncome",
+              "nonTaxableIncomeAmount",
+              "Enter yearly amount"
+            )}
 
-    {/* Tax Bracket */}
-    <div className="mt-8">
-      <p className="text-lg font-semibold mb-2 text-gray-700">Are you in income tax bracket?</p>
-      <div className="flex gap-4">
-        <button
-          type="button"
-          onClick={() => setForm({ ...form, inTaxBracket: "yes" })}
-          className={`px-6 py-1 bg-blue-300 rounded-full border-2 transition duration-200 ${
-            form.inTaxBracket === "yes"
-               ? "bg-blue-400 border-gray-100 shadow-md"
-              : "border-gray-50 hover:bg-blue-500"
-          }`}
-        >
-          Yes
-        </button>
-        <button
-          type="button"
-          onClick={() => setForm({ ...form, inTaxBracket: "no" })}
-          className={`px-6 py-1 rounded-full bg-blue-300 border-2 transition duration-200 ${
-            form.inTaxBracket === "no"
-              ? "bg-blue-400 border-gray-100 shadow-md"
-              : "border-gray-50 hover:bg-blue-500"
-          }`}
-        >
-          No
-        </button>
+            {/* Tax Bracket */}
+            <div className="mt-8">
+              <p className="text-lg font-semibold mb-2 text-gray-700">
+                Are you in income tax bracket? <span className="text-red-600">*</span>
+              </p>
+              <div className="flex gap-4">
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, inTaxBracket: "yes" })}
+                  className={`px-6 py-1 bg-blue-300 rounded-full border-2 transition duration-200 ${
+                    form.inTaxBracket === "yes"
+                      ? "bg-blue-400 border-gray-100 shadow-md"
+                      : "border-gray-50 hover:bg-blue-500"
+                  }`}
+                >
+                  Yes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, inTaxBracket: "no" })}
+                  className={`px-6 py-1 rounded-full bg-blue-300 border-2 transition duration-200 ${
+                    form.inTaxBracket === "no"
+                      ? "bg-blue-400 border-gray-100 shadow-md"
+                      : "border-gray-50 hover:bg-blue-500"
+                  }`}
+                >
+                  No
+                </button>
+              </div>
+              {errors.inTaxBracket && (
+                <div className="text-red-600 text-sm">
+                  {errors.inTaxBracket}
+                </div>
+              )}
+            </div>
 
-      </div>
-      {errors.inTaxBracket && (
-  <div className="text-red-600 text-sm">{errors.inTaxBracket}</div>
-)}
-    </div>
-
-    {/* Monthly expenditure */}
-<div className="mt-8 mb-6">
-  <label className="block text-lg font-semibold mb-2 text-gray-700" htmlFor="yearlyExpenditure">
-    Yearly Expenditure
-  </label>
-  <input
-    type="number"
-    id="yearlyExpenditure"
-    name="yearlyExpenditure"
-    placeholder="Enter your Yearly expenses"
-    value={form.yearlyExpenditure}
-    onChange={(e) => setForm({ ...form, yearlyExpenditure: e.target.value })}
-    className="w-[30%] p-3 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition"
-  />
-  {errors.yearlyExpenditure && (
-    <div className="text-red-600 text-sm">{errors.yearlyExpenditure}</div>
-  )}
-</div>
-    {/* Lease questions */}
-    {renderYesNoField(
-      "Do you have a novated car lease?",
-      "hasCarLease",
-      "carLeaseAmount",
-      "Enter yearly amount"
-    )}
-
-    {renderYesNoField(
-      "Do you have a novated bike lease?",
-      "hasBikeLease",
-      "bikeLeaseAmount",
-      "Enter yearly amount"
-    )}
-
-    {/* Navigation Buttons */}
-        <div className="text-right ">
+            {/* Navigation Buttons */}
+            <div className="text-right ">
               <button
                 onClick={handleNext}
                 className="bg-green-600  text-white font-bold px-6 py-2 rounded-full hover:bg-green-700 transition"
@@ -856,12 +889,239 @@ const renderYesNoField = (label, yesNoField, amountField, amountPlaceholder) => 
                 Next →
               </button>
             </div>
-  </div>
-)}
+          </div>
+        )}
+
+        {step === 3 && (
+          <>
+            <div className="space-y-6 ml-10 border-gray-300 border-2 p-6 rounded-lg shadow-2xl">
+              <h2 className="text-xl font-semibold">
+                Your monthly
+                <span className="text-green-600 font-serif"> Expenses</span>
+              </h2>
+              <p className="">
+                This amount reflects the total combined expenses of all
+                borrowers, if more than one person is applying for the loan.
+              </p>
+
+              {/* ₹ input field wrapper */}
+              <div style={{ position: "relative", display: "inline-block" }}>
+                <span
+                  style={{
+                    position: "absolute",
+                    top: "50%",
+                    left: "10px",
+                    transform: "translateY(-50%)",
+                    color: "red", // Tailwind gray-700
+                  }}
+                >
+                  ₹
+                </span>
+
+                <input
+                  type="number"
+                  value={form.monthlyLivingExpenditure}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      monthlyLivingExpenditure: e.target.value,
+                    })
+                  }
+                  className="w-full  pl-6 pr-3 py-1 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition"
+                  placeholder="Monthly Expenditure"
+                  required
+                />
+              </div>
+
+              {errors.monthlyLivingExpenditure && (
+                <div className="text-red-600 text-sm">
+                  {errors.monthlyLivingExpenditure}
+                </div>
+              )}
+
+              {/* other expenses // */}
+
+              <div>
+                <h2 className="text-xl font-semibold mb-4">
+                  Other
+                  <span className="text-green-600 font-serif"> Expenses</span>
+                </h2>
+
+                {renderYesNoField(
+                  "Do you have any other monthly expenses?",
+                  "hasOtherExpenses",
+                  "otherExpensesAmount",
+                  "Enter monthly amount"
+                )}
+
+                {renderYesNoField(
+                  "Do you have any another home loan?",
+                  "hasAnotherHomeLoan",
+                  "anotherHomeLoanAmount",
+                  "Enter monthly amount"
+                )}
+
+                {renderYesNoField(
+                  "Do you have any personal loans?",
+                  "hasPersonalLoan",
+                  "personalLoanAmount",
+                  "Enter monthly amount"
+                )}
+                {renderYesNoField(
+                  "Do you have any credit card debt?",
+                  "hasCreditCardDebt",
+                  "creditCardDebtAmount",
+                  "Enter debt amount"
+                )}
+                {renderYesNoField(
+                  "Do you have any investment loans?",
+                  "hasInvestmentLoan",
+                  "investmentLoanAmount",
+                  "Enter monthly amount"
+                )}
+                
+              </div>
+              <div className="text-right mt-6">
+                <button
+                  onClick={handleNext}
+                  className="bg-green-600 text-white font-semibold px-6 py-2 rounded-full hover:bg-green-700 transition"
+                >
+                  Next →
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+        {step === 4 && (
+          <>
+            <div className="space-y-2 mb-15 ml-10 border-gray-300 w-[90%] border-2 px-15 py-10 rounded-lg shadow-2xl">
+              {/* Header */}
+              <h2 className="text-2xl font-extrabold text-gray-800 font-serif leading-tight">
+                Your Contact
+                <span className="text-green-600 font-serif italic text-3xl ml-2">
+                  details
+                </span>
+              </h2>
+              <p className="text-gray-600 text-sm font-serif mb-5">
+                We’re here to help! Provide your contact details, and we'll
+                guide you toward the most suitable loan deals.
+              </p>
+
+              {/* First Name & Last Name */}
+              <div className="flex flex-col md:flex-row gap-6">
+                {/* First Name */}
+                <div className="w-full md:w-[30%]">
+                  <label className="block text-sm font-medium text-blue-900 mb-2">
+                    First Name <span className="text-red-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={form.firstName}
+                    onChange={(e) => handleChange("firstName", e.target.value)}
+                    placeholder="Name"
+                    className={`w-full px-4 py-3 rounded-xl border text-sm shadow-sm transition duration-200 
+              ${
+                errors.firstName
+                  ? "border-pink-500 bg-pink-50 focus:outline-pink-600"
+                  : "border-gray-300 focus:outline-blue-500 hover:border-blue-400"
+              }`}
+                  />
+                  {errors.firstName && (
+                    <p className="text-pink-600 text-xs mt-1">
+                      {errors.firstName}
+                    </p>
+                  )}
+                </div>
+
+                {/* Last Name */}
+                <div className="w-full md:w-[30%]">
+                  <label className="block text-sm font-medium text-blue-900 mb-2">
+                    Last Name <span className="text-red-600">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={form.lastName}
+                    onChange={(e) => handleChange("lastName", e.target.value)}
+                    placeholder="Title"
+                    className={`w-full px-4 py-3 rounded-xl border text-sm shadow-sm transition duration-200 
+              ${
+                errors.lastName
+                  ? "border-pink-500 bg-pink-50 focus:outline-pink-600"
+                  : "border-gray-300 focus:outline-blue-500 hover:border-blue-400"
+              }`}
+                  />
+                  {errors.lastName && (
+                    <p className="text-pink-600 text-xs mt-1">
+                      {errors.lastName}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Email & Phone */}
+              <div className="flex flex-col md:flex-row gap-6">
+                {/* Email */}
+                <div className="w-full md:w-[30%]">
+                  <label className="block text-sm font-medium text-blue-900 mb-2">
+                    Email <span className="text-red-600">*</span>
+                  </label>
+                  <input
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => handleChange("email", e.target.value)}
+                    placeholder="john.doe@example.com"
+                    className={`w-full px-4 py-3 rounded-xl border text-sm shadow-sm transition duration-200 
+                    ${
+                errors.email
+                  ? "border-pink-500 bg-pink-50 focus:outline-pink-600"
+                  : "border-gray-300 focus:outline-blue-500 hover:border-blue-400"
+                    }`}
+                  />
+                  {errors.email && (
+                    <p className="text-pink-600 text-xs mt-1">{errors.email}</p>
+                  )}
+                </div>
+
+                {/* Phone */}
+                <div className="w-full md:w-[30%]">
+                  <label className="block text-sm font-medium text-blue-900 mb-2">
+                    Phone Number <span className="text-red-600">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    value={form.phoneNumber}
+                    onChange={(e) =>
+                      handleChange("phoneNumber", e.target.value)
+                    }
+                    placeholder="e.g. 602-602-602-6"
+                    className={`w-full px-4 py-3 rounded-xl border text-sm shadow-sm transition duration-200 
+                    ${
+                errors.phoneNumber
+                  ? "border-pink-500 bg-pink-50 focus:outline-pink-600"
+                  : "border-gray-300 focus:outline-blue-500 hover:border-blue-400"
+                    }`}
+                  />
+                  {errors.phoneNumber && (
+                    <p className="text-pink-600 text-xs mt-1">
+                      {errors.phoneNumber}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="text-right mt-6">
+                <button
+                  onClick={handleNext}
+                  className="bg-blue-900 text-white font-semibold px-6 py-2 rounded-full hover:bg-black transition"
+                >
+                  Submit
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
-
 };
 
 export default EligibilityFormPage;
