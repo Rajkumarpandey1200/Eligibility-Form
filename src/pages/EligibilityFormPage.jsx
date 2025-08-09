@@ -25,7 +25,6 @@ const EligibilityFormPage = () => {
     postalCode: "",
 
     // step2
-
     yearlyIncome: "",
     earnAdditionalIncome: "no",
     additionalIncomeAmount: "",
@@ -34,12 +33,29 @@ const EligibilityFormPage = () => {
     receiveNonTaxableIncome: "no",
     nonTaxableIncomeAmount: "",
     inTaxBracket: "no",
+
+    // step3
+    monthlyLivingExpenditure: "",
+    hasOtherExpenses: "no",
+    otherExpensesAmount: "",
+    hasAnotherHomeLoan: "no",
+    anotherHomeLoanAmount: "",
+    hasPersonalLoan: "no",
+    personalLoanAmount: "",
+    hasCreditCardDebt: "no",
+    creditCardDebtAmount: "",
+    hasInvestmentLoan: "no",
+    investmentLoanAmount: "",
+
+    // extra
     monthlyExpenditure: "",
     hasCarLease: "no",
     carLeaseAmount: "",
     hasBikeLease: "no",
     bikeLeaseAmount: "",
   });
+
+  const [errors, setErrors] = useState({});
 
   const handleChange = (field, value) => {
     let updated = { ...form, [field]: value };
@@ -82,132 +98,264 @@ const EligibilityFormPage = () => {
       updated.secondBorrowerRelationStatus = "";
     }
 
+    // Restrict postal code input to max 6 digits
+    if (field === "postalCode") {
+      value = value.replace(/\D/g, "").slice(0, 6);
+      updated.postalCode = value;
+    }
+
     setForm(updated);
   };
-  const [errors, setErrors] = useState({});
-  const handleNext = () => {
-    let newErrors = {}; // Declare once at start
 
-    if (step === 0) {
-      const {
-        loanPurpose,
-        propertyUse,
-        foundProperty,
-        whenToBuy,
-        propertyWorth,
-        borrowAmount,
-      } = form;
+const handleNext = () => {
+  let newErrors = {};
 
-      if (!loanPurpose) {
-        newErrors.loanPurpose = "Please select what the loan is for.";
+  if (step === 0) {
+    // Step 0 validation
+    const {
+      loanPurpose,
+      propertyUse,
+      foundProperty,
+      whenToBuy,
+      propertyWorth,
+      borrowAmount,
+    } = form;
+
+    if (!loanPurpose) {
+      newErrors.loanPurpose = "Please select what the loan is for.";
+    }
+    if (!propertyUse) {
+      newErrors.propertyUse = "Please select how you will use the property.";
+    }
+
+    const isRefinancing = loanPurpose === "i'm refinancing";
+    const isBuying = loanPurpose === "i'm buying";
+    const isBuilding = loanPurpose === "i'm building";
+
+    if (
+      (isRefinancing && propertyUse) ||
+      ((isBuying || isBuilding) &&
+        propertyUse &&
+        (foundProperty || whenToBuy))
+    ) {
+      if (!propertyWorth) {
+        newErrors.propertyWorth = "Please enter property worth.";
       }
-      if (!propertyUse) {
-        newErrors.propertyUse = "Please select how you will use the property.";
+      if (!borrowAmount) {
+        newErrors.borrowAmount = "Please enter borrow amount.";
       }
 
-      const isRefinancing = loanPurpose === "i'm refinancing";
-      const isBuying = loanPurpose === "i'm buying";
-      const isBuilding = loanPurpose === "i'm building";
+      const worth = parseFloat(propertyWorth);
+      const borrow = parseFloat(borrowAmount);
 
-      if (
-        (isRefinancing && propertyUse) ||
-        ((isBuying || isBuilding) &&
-          propertyUse &&
-          (foundProperty || whenToBuy))
-      ) {
-        if (!propertyWorth) {
-          newErrors.propertyWorth = "Please enter property worth.";
-        }
-        if (!borrowAmount) {
-          newErrors.borrowAmount = "Please enter borrow amount.";
-        }
-
-        const worth = parseFloat(propertyWorth);
-        const borrow = parseFloat(borrowAmount);
-
-        // Minimum borrow validation
-        if (borrowAmount && borrow < 1000000) {
-          newErrors.borrowAmount = "Minimum borrow amount is ₹10,00,000.";
-        } else if (propertyWorth && borrowAmount) {
-          if (isRefinancing && borrow > worth) {
-            newErrors.borrowAmount =
-              "Borrow amount cannot be greater than property worth.";
-          } else if ((isBuying || isBuilding) && borrow >= worth) {
-            newErrors.borrowAmount =
-              "Borrow amount must be less than property worth.";
-          }
+      if (borrowAmount && borrow < 1000000) {
+        newErrors.borrowAmount = "Minimum borrow amount is ₹10,00,000.";
+      } else if (propertyWorth && borrowAmount) {
+        if (isRefinancing && borrow > worth) {
+          newErrors.borrowAmount = "Borrow amount cannot be greater than property worth.";
+        } else if ((isBuying || isBuilding) && borrow >= worth) {
+          newErrors.borrowAmount = "Borrow amount must be less than property worth.";
         }
       }
     }
 
-    if (step === 2) {
-      // Validation for step 2
-      const requiredFields = [
-        "yearlyIncome",
-        "earnAdditionalIncome",
-        "receiveRentalIncome",
-        "receiveNonTaxableIncome",
-        "inTaxBracket",
-      ];
-
-      // Check all required fields
-      requiredFields.forEach((field) => {
-        if (
-          form[field] === "" ||
-          form[field] === null ||
-          form[field] === undefined
-        ) {
-          newErrors[field] = "This field is required.";
-        }
-      });
-
-      // Additional validation for amount fields if "yes" is selected
-      if (
-        form.earnAdditionalIncome === "yes" &&
-        (!form.additionalIncomeAmount ||
-          Number(form.additionalIncomeAmount) <= 0)
-      ) {
-        newErrors.additionalIncomeAmount = "Enter yearly amount.";
-      }
-      if (
-        form.receiveRentalIncome === "yes" &&
-        (!form.rentalIncomeAmount || Number(form.rentalIncomeAmount) <= 0)
-      ) {
-        newErrors.rentalIncomeAmount = "Enter yearly amount.";
-      }
-      if (
-        form.receiveNonTaxableIncome === "yes" &&
-        (!form.nonTaxableIncomeAmount ||
-          Number(form.nonTaxableIncomeAmount) <= 0)
-      ) {
-        newErrors.nonTaxableIncomeAmount = "Enter yearly amount.";
-      }
-    }
-
-    if (step === 1) {
-      const { postalCode } = form;
-      const trimmedCode = postalCode.trim();
-
-      if (trimmedCode === "") {
-        newErrors.postalCode = "Postal code is required.";
-      } else if (!/^[1-9][0-9]{5}$/.test(trimmedCode)) {
-        newErrors.postalCode =
-          "Enter a valid 6-digit Indian PIN code (should not start with 0).";
-      }
-    }
-
-    // Set errors after validation
+    // Proceed only if no errors
     setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) return;
+    setStep(prev => prev + 1);
+    return; // Exit after handling step 0
+  }
 
-    // Prevent moving forward if there are errors
-    if (Object.keys(newErrors).length > 0) {
-      return;
+  if (step === 1) {
+    // Step 1 validation
+    const {
+      postalCode,
+      applicantType,
+      dependents,
+      relationshipStatus,
+    } = form;
+
+    // Postal code validation
+    const trimmedCode = postalCode.trim();
+    if (trimmedCode === "") {
+      newErrors.postalCode = "Postal code is required.";
+    } else if (!/^[1-9][0-9]{5}$/.test(trimmedCode)) {
+      newErrors.postalCode =
+        "Enter a valid 6-digit Indian PIN code (should not start with 0).";
     }
 
-    // If no errors, proceed to next step
-    setStep((prev) => prev + 1);
-  };
+    // Applicant type validation
+    if (!applicantType) {
+      newErrors.applicantType = "Please select who is applying for this loan.";
+    }
 
+    // Relationship status validation for 'justMe'
+    if (applicantType === "justMe") {
+      if (!relationshipStatus) {
+        newErrors.relationshipStatus = "Please select your relationship status.";
+      }
+    }
+
+    // Dependents validation
+    if (!dependents || dependents === "") {
+      newErrors.dependents = "Please select number of dependents.";
+    }
+
+    // Set errors & check
+    setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) return;
+    setStep(prev => prev + 1);
+    return;
+  }
+
+  if (step === 2) {
+    // Step 2 validation
+    const {
+      yearlyIncome,
+      earnAdditionalIncome,
+      additionalIncomeAmount,
+      receiveRentalIncome,
+      rentalIncomeAmount,
+      receiveNonTaxableIncome,
+      nonTaxableIncomeAmount,
+      inTaxBracket,
+    } = form;
+
+    // List of required fields
+    const requiredFields = [
+      "yearlyIncome",
+      "earnAdditionalIncome",
+      "receiveRentalIncome",
+      "receiveNonTaxableIncome",
+      "inTaxBracket",
+    ];
+
+    requiredFields.forEach((field) => {
+      if (!form[field] && form[field] !== "no") {
+        newErrors[field] = "This field is required.";
+      }
+    });
+
+    // Additional income validation
+    if (
+      form.earnAdditionalIncome === "yes" &&
+      (!form.additionalIncomeAmount || Number(form.additionalIncomeAmount) <= 0)
+    ) {
+      newErrors.additionalIncomeAmount = "Enter yearly amount.";
+    }
+
+    // Rental income validation
+    if (
+      form.receiveRentalIncome === "yes" &&
+      (!form.rentalIncomeAmount || Number(form.rentalIncomeAmount) <= 0)
+    ) {
+      newErrors.rentalIncomeAmount = "Enter yearly amount.";
+    }
+
+    // Non-taxable income validation
+    if (
+      form.receiveNonTaxableIncome === "yes" &&
+      (!form.nonTaxableIncomeAmount || Number(form.nonTaxableIncomeAmount) <= 0)
+    ) {
+      newErrors.nonTaxableIncomeAmount = "Enter yearly amount.";
+    }
+
+    setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) return;
+    setStep(prev => prev + 1);
+    return;
+  }
+
+  if (step === 3) {
+    // Step 3 validation
+    const {
+      monthlyLivingExpenditure,
+      hasOtherExpenses,
+      otherExpensesAmount,
+      hasAnotherHomeLoan,
+      anotherHomeLoanAmount,
+      hasPersonalLoan,
+      personalLoanAmount,
+      hasCreditCardDebt,
+      creditCardDebtAmount,
+      hasInvestmentLoan,
+      investmentLoanAmount,
+    } = form;
+
+    // Validate monthly expenditure
+    if (
+      !monthlyLivingExpenditure ||
+      Number(monthlyLivingExpenditure) <= 0
+    ) {
+      newErrors.monthlyLivingExpenditure = "Please enter your monthly living expenditure.";
+    }
+
+    // Yes/No questions validation
+    const yesNoQuestions = [
+      { key: "hasOtherExpenses", amountKey: "otherExpensesAmount" },
+      { key: "hasAnotherHomeLoan", amountKey: "anotherHomeLoanAmount" },
+      { key: "hasPersonalLoan", amountKey: "personalLoanAmount" },
+      { key: "hasCreditCardDebt", amountKey: "creditCardDebtAmount" },
+      { key: "hasInvestmentLoan", amountKey: "investmentLoanAmount" },
+    ];
+
+    yesNoQuestions.forEach(({ key, amountKey }) => {
+      const answer = form[key];
+      const amount = form[amountKey];
+
+      if (answer !== "yes" && answer !== "no") {
+        newErrors[key] = "Please select Yes or No.";
+      }
+
+      if (answer === "yes") {
+        if (!amount || Number(amount) <= 0) {
+          newErrors[amountKey] = "Please enter a valid amount.";
+        }
+      }
+    });
+
+    setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) return;
+    setStep(prev => prev + 1);
+    return;
+  }
+
+  if (step === 4) {
+    // Step 4 validation
+    const {
+      firstName,
+      lastName,
+      email,
+      phoneNumber,
+    } = form;
+
+    if (!firstName || firstName.trim() === "") {
+      newErrors.firstName = "First name is required.";
+    }
+    if (!lastName || lastName.trim() === "") {
+      newErrors.lastName = "Last name is required.";
+    }
+    if (!email || email.trim() === "") {
+      newErrors.email = "Email is required.";
+    } else if (
+      !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(email)
+    ) {
+      newErrors.email = "Enter a valid email address.";
+    }
+    if (!phoneNumber || phoneNumber.trim() === "") {
+      newErrors.phoneNumber = "Phone number is required.";
+    } else if (!/^\d{10,15}$/.test(phoneNumber.replace(/\D/g, ""))) {
+      newErrors.phoneNumber = "Enter a valid phone number.";
+    }
+
+    setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) return;
+
+    // Final step - form submission or success message
+    alert("Form submitted successfully!");
+    // You can handle submission here
+  }
+};
   const handleBack = () => setStep((prev) => prev - 1);
 
   const renderYesNoField = (
@@ -217,7 +365,9 @@ const EligibilityFormPage = () => {
     amountPlaceholder
   ) => (
     <div className="mb-4">
-      <p className="font-medium">{label} <span className="text-red-600">*</span></p>
+      <p className="font-medium">
+        {label} <span className="text-red-600">*</span>
+      </p>
       <div className="flex gap-4 mb-2">
         <button
           type="button"
@@ -266,7 +416,6 @@ const EligibilityFormPage = () => {
       )}
     </div>
   );
-
   return (
     <div className="flex min-h-screen bg-[#517cd1] md:p-8 p-2">
       {/* Sidebar Stepper */}
@@ -622,7 +771,7 @@ const EligibilityFormPage = () => {
         {step === 1 && (
           <div className="ml-10 space-y-10 border-gray-100 border-2 p-6 rounded-lg shadow-md">
             <h1 className="text-2xl font-bold mb-2">
-              Let us know about{" "}
+              Let us know about
               <span className="text-green-600 font-serif text-3xl">
                 yourself
               </span>
@@ -647,6 +796,9 @@ const EligibilityFormPage = () => {
                 </button>
               ))}
             </div>
+            {errors.applicantType && (
+  <div className="text-red-600 text-sm">{errors.applicantType}</div>
+)}
             {form.applicantType === "justMe" && (
               <>
               <p className="mb-2 font-semibold text-blue-900">Your Relationship Status</p>
